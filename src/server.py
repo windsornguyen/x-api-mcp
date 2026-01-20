@@ -17,20 +17,15 @@ from x import x, x_tools
 
 
 def create_server() -> MCPServer:
-    """Create MCP server with current env config.
-
-    Set DEDALUS_AS_URL="" to disable auth for local testing.
-    """
+    """Create MCP server with current env config."""
     as_url = os.getenv("DEDALUS_AS_URL", "https://as.dedaluslabs.ai")
-    kwargs: dict = {
-        "name": "x-mcp",
-        "connections": [x],
-        "http_security": TransportSecuritySettings(enable_dns_rebinding_protection=False),
-        "streamable_http_stateless": True,
-    }
-    if as_url:  # Only add auth if URL is non-empty
-        kwargs["authorization_server"] = as_url
-    return MCPServer(**kwargs)
+    return MCPServer(
+        name="x-mcp",
+        connections=[x],
+        http_security=TransportSecuritySettings(enable_dns_rebinding_protection=False),
+        streamable_http_stateless=True,
+        authorization_server=as_url,
+    )
 
 
 async def main() -> None:
