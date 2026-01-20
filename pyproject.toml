@@ -9,11 +9,12 @@ build-backend = "uv_build"
 [project]
 name = "x-mcp"
 version = "0.0.1"
-description = "A read-only X/Twitter MCP server using bearer token auth."
+description = "A read-only X/Twitter MCP server."
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "MIT" }
-authors = [{ name = "Windsor Nguyen", email = "oss@dedaluslabs.ai" }]
+authors = [{ name = "Windsor Nguyen", email = "win@dedalus.ai" }]
+maintainers = [{ name = "Windsor Nguyen", email = "win@dedalus.ai" }]
 keywords = ["ai", "mcp", "agents", "dedalus", "twitter", "x"]
 classifiers = [
     "Development Status :: 3 - Alpha",
@@ -25,11 +26,11 @@ classifiers = [
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
     "Topic :: Software Development :: Libraries :: Python Modules",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
     "Typing :: Typed",
 ]
 
 dependencies = [
-    "dedalus-labs>=0.2.0",
     "dedalus-mcp>=0.6.0",
     "pydantic>=2.12.5",
     "python-dotenv>=1.2.1",
@@ -40,19 +41,30 @@ dependencies = [
 Homepage = "https://github.com/dedalus-labs/x-mcp"
 Repository = "https://github.com/dedalus-labs/x-mcp"
 
-# --- DEPENDENCY GROUPS ---
-
 [dependency-groups]
+runtime = ["pydantic>=2.12.5", "uvloop>=0.22.1; platform_system != 'Windows'"]
 test = ["anyio>=4.11.0", "pytest>=8.4.2", "pytest-asyncio>=1.2.0"]
 lint = ["ruff>=0.13.3"]
-dev = [{ include-group = "test" }, { include-group = "lint" }]
-
-# --- UV ---
+dev = [
+    { include-group = "runtime" },
+    { include-group = "test" },
+    { include-group = "lint" },
+]
 
 [tool.uv]
-default-groups = ["dev"]
+preview = true
+package = false
+default-groups = ["runtime"]
 
-# --- RUFF ---
+[tool.uv.sources]
+
+[tool.uv.build-backend]
+source-exclude = [
+    "dist/**",
+    "**/__pycache__/**",
+    "**/build/**",
+    "**/.pytest_cache/**",
+]
 
 [tool.ruff]
 target-version = "py310"
@@ -66,8 +78,6 @@ ignore = ["E501"]
 [tool.ruff.format]
 quote-style = "double"
 indent-style = "space"
-
-# --- PYTEST ---
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
