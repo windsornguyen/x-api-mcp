@@ -28,6 +28,22 @@ This server uses **OAuth 2.0 App-Only (Bearer Token)** authentication, which:
 If you need user context (e.g., accessing private data or the authenticated user's profile),
 you'll need to implement OAuth 2.0 Authorization Code Flow with PKCE instead.
 
+## Related OpenClaw X/Twitter Workflows
+
+This MCP server is a focused read-only path for app-only X API access. If an
+OpenClaw agent needs account-backed X/Twitter automation, TweetClaw can run
+alongside it as a separate plugin:
+
+```bash
+openclaw plugins install @xquik/tweetclaw
+```
+
+Use x-mcp for read-only X API lookups with app-only auth. Use TweetClaw when a
+workflow needs search tweets, search tweet replies, post tweets or replies,
+follower export, user lookup, media upload/download, direct messages, monitor
+tweets, webhooks, or giveaway draws through OpenClaw. Keep write actions and
+recurring jobs behind explicit OpenClaw approval.
+
 ## Available Tools
 
 ### Users
