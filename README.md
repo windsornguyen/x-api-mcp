@@ -6,6 +6,7 @@ A read-only X/Twitter MCP server using OAuth 2.0 App-Only (Bearer Token) authent
 
 - **Read-only** - No write operations, just data retrieval
 - **Bearer token auth** - Uses app-only authentication, no user OAuth flow required
+- **Optional Xquik backend** - Use Xquik for recent tweet search when an Xquik API key is configured
 - **15 tools** covering:
   - User lookup (by username, ID, or authenticated user)
   - Tweet lookup (by ID)
@@ -18,6 +19,7 @@ A read-only X/Twitter MCP server using OAuth 2.0 App-Only (Bearer Token) authent
 
 1. Get an X API Bearer Token from [developer.x.com](https://developer.x.com)
 2. Configure the token in your Dedalus MCP client
+3. Optional: configure `XQUIK_API_KEY` and pass `backend="xquik"` to `x_search_recent`
 
 ## Authentication Notes
 
@@ -43,7 +45,7 @@ you'll need to implement OAuth 2.0 Authorization Code Flow with PKCE instead.
 - `x_get_user_mentions` - Get tweets mentioning a user
 
 ### Search
-- `x_search_recent` - Search recent tweets (last 7 days)
+- `x_search_recent` - Search recent tweets (last 7 days). Pass `backend="xquik"` to use Xquik for this tool.
 
 ### Social Graph
 - `x_get_followers` - Get a user's followers

@@ -10,7 +10,9 @@ No server-side environment variables required.
 API docs: https://docs.x.com/x-api/introduction
 """
 
+import os
 from typing import Any
+from urllib.parse import quote
 
 from dedalus_mcp import HttpMethod, HttpRequest, get_context, tool
 from dedalus_mcp.auth import Connection, SecretKeys
@@ -25,6 +27,14 @@ x = Connection(
     name="x",
     secrets=SecretKeys(token="X_BEARER_TOKEN"),
     auth_header_format="Bearer {api_key}",
+)
+
+xquik = Connection(
+    name="xquik",
+    secrets=SecretKeys(token="XQUIK_API_KEY"),
+    base_url=os.getenv("XQUIK_API_BASE_URL", "https://xquik.com/api/v1"),
+    auth_header_name="x-api-key",
+    auth_header_format="{api_key}",
 )
 
 # Common tweet fields to include in responses
@@ -50,6 +60,68 @@ async def _req(method: HttpMethod, path: str, body: Any = None) -> XResult:
         body = resp.response.body or {}
         return XResult(success=True, data=body.get("data"), meta=body.get("meta", {}))
     return XResult(success=False, error=resp.error.message if resp.error else "Request failed")
+
+
+async def _req_xquik_search(query: str, max_results: int, pagination_token: str | None) -> XResult:
+    """Execute Xquik tweet search request."""
+    ctx = get_context()
+    path = _xquik_search_path(query, max_results, pagination_token)
+    resp = await ctx.dispatch("xquik", HttpRequest(method=HttpMethod.GET, path=path))
+    if resp.success:
+        return _xquik_result_from_body(resp.response.body or {})
+    return XResult(success=False, error=resp.error.message if resp.error else "Xquik request failed")
+
+
+def _xquik_search_path(query: str, max_results: int, pagination_token: str | None) -> str:
+    """Build the Xquik tweet search path."""
+    limit = max(1, min(100, max_results))
+    path = f"/x/tweets/search?q={quote(query)}&limit={limit}"
+    if pagination_token:
+        path += f"&cursor={quote(pagination_token)}"
+    return path
+
+
+def _xquik_result_from_body(body: dict[str, Any]) -> XResult:
+    """Convert Xquik tweet page responses to the existing XResult envelope."""
+    tweets = body.get("tweets")
+    if not isinstance(tweets, list):
+        tweets = []
+    next_cursor = body.get("next_cursor")
+    meta: dict[str, Any] = {"result_count": len(tweets)}
+    if isinstance(next_cursor, str) and next_cursor:
+        meta["next_token"] = next_cursor
+    return XResult(success=True, data=[_xquik_tweet_to_x(tweet) for tweet in tweets], meta=meta)
+
+
+def _xquik_tweet_to_x(tweet: Any) -> dict[str, Any]:
+    """Normalize an Xquik tweet into the X API-shaped fields this MCP returns."""
+    if not isinstance(tweet, dict):
+        return {}
+    author = tweet.get("author")
+    if not isinstance(author, dict):
+        author = {}
+    item: dict[str, Any] = {
+        "id": str(tweet.get("id", "")),
+        "text": tweet.get("text", ""),
+        "public_metrics": {
+            "retweet_count": tweet.get("retweetCount", 0),
+            "reply_count": tweet.get("replyCount", 0),
+            "like_count": tweet.get("likeCount", 0),
+            "quote_count": tweet.get("quoteCount", 0),
+            "impression_count": tweet.get("viewCount", 0),
+            "bookmark_count": tweet.get("bookmarkCount", 0),
+        },
+    }
+    for x_key, xquik_key in (
+        ("author_id", "id"),
+        ("created_at", "createdAt"),
+        ("conversation_id", "conversationId"),
+        ("lang", "lang"),
+    ):
+        value = author.get(xquik_key) if x_key == "author_id" else tweet.get(xquik_key)
+        if value is not None:
+            item[x_key] = value
+    return item
 
 
 # --- Users ---
@@ -236,6 +308,7 @@ async def x_search_recent(
     query: str,
     max_results: int = 10,
     pagination_token: str | None = None,
+    backend: str = "x",
 ) -> XResult:
     """Search recent tweets from the last 7 days.
 
@@ -243,6 +316,7 @@ async def x_search_recent(
         query: Search query (see X API docs for operators)
         max_results: Number of tweets to return (10-100, default 10)
         pagination_token: Token for next page of results
+        backend: Search backend, either "x" or "xquik"
 
     Returns:
         XResult with list of tweets and pagination meta
@@ -254,7 +328,11 @@ async def x_search_recent(
         - "python lang:en" - English tweets about python
 
     """
-    from urllib.parse import quote
+    normalized_backend = backend.strip().lower()
+    if normalized_backend == "xquik":
+        return await _req_xquik_search(query, max_results, pagination_token)
+    if normalized_backend != "x":
+        return XResult(success=False, error="Unsupported backend. Use x or xquik.")
 
     max_results = max(10, min(100, max_results))
     path = f"/2/tweets/search/recent?query={quote(query)}&tweet.fields={DEFAULT_TWEET_FIELDS}&max_results={max_results}"

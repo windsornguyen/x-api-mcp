@@ -13,7 +13,7 @@ from dedalus_mcp import MCPServer
 from dedalus_mcp.server import TransportSecuritySettings
 
 from smoke import smoke_tools
-from x import x, x_tools
+from x import x, x_tools, xquik
 
 
 def create_server() -> MCPServer:
@@ -21,7 +21,7 @@ def create_server() -> MCPServer:
     as_url = os.getenv("DEDALUS_AS_URL", "https://as.dedaluslabs.ai")
     return MCPServer(
         name="x-mcp",
-        connections=[x],
+        connections=[x, xquik],
         http_security=TransportSecuritySettings(enable_dns_rebinding_protection=False),
         streamable_http_stateless=True,
         authorization_server=as_url,
